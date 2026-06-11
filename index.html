@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PokéTrade</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #F0F2F5; color: #1a1a1a; min-height: 100vh; }
+
+    /* Header */
+    .header { background: #E3350D; padding: 16px 24px; display: flex; align-items: center; gap: 10px; }
+    .logo { font-size: 26px; font-weight: 900; color: #fff; letter-spacing: -0.5px; }
+    .logo span { color: #FFDE00; }
+    .logo-sub { font-size: 12px; color: rgba(255,255,255,0.7); font-weight: 500; margin-top: 2px; }
+
+    /* Tabs */
+    .tabs { background: #fff; border-bottom: 2px solid #EBEBEB; display: flex; padding: 0 20px; }
+    .tab { padding: 14px 22px; font-weight: 700; font-size: 14px; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; color: #AAA; transition: color 0.15s, border-color 0.15s; user-select: none; }
+    .tab.active { color: #E3350D; border-bottom-color: #E3350D; }
+    .tab:hover:not(.active) { color: #555; }
+
+    /* Screens */
+    .screen { display: none; padding: 24px; max-width: 960px; margin: 0 auto; }
+    .screen.active { display: block; }
+
+    /* Section header */
+    .section-header { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+    .section-title { font-size: 22px; font-weight: 800; }
+    .badge { background: #E3350D; color: #fff; padding: 3px 11px; border-radius: 12px; font-size: 12px; font-weight: 700; }
+
+    /* Cards grid */
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 14px; }
+
+    /* Pokemon card */
+    .poke-card { background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 3px 10px rgba(0,0,0,0.09); cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; border: 2px solid transparent; }
+    .poke-card:hover { transform: translateY(-4px); box-shadow: 0 8px 22px rgba(0,0,0,0.14); }
+    .card-top { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; }
+    .card-hp { font-size: 10px; font-weight: 700; color: #777; }
+    .type-badge { padding: 2px 8px; border-radius: 10px; font-size: 9px; font-weight: 800; color: #fff; letter-spacing: 0.4px; }
+    .card-image { background: #F8F9FA; display: flex; align-items: center; justify-content: center; padding: 12px 0; }
+    .card-image img { width: 90px; height: 90px; object-fit: contain; }
+    .card-bottom { padding: 10px 10px 12px; text-align: center; }
+    .card-name { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+    .card-rarity { font-size: 10px; font-weight: 600; }
+
+    /* Trade list */
+    .trades-list { display: flex; flex-direction: column; gap: 14px; }
+    .trade-card { background: #fff; border-radius: 16px; padding: 18px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    .trader-row { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .avatar { width: 30px; height: 30px; border-radius: 50%; background: #E3350D; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 14px; flex-shrink: 0; }
+    .trader-name { font-weight: 700; font-size: 15px; }
+    .trader-sub { color: #AAA; font-size: 12px; margin-left: 4px; }
+    .trade-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 16px; }
+    .card-slot { flex: 1; max-width: 160px; }
+    .slot-label { text-align: center; font-size: 10px; font-weight: 700; color: #BBB; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+    .mini-card { border-width: 2px; border-style: solid; border-radius: 12px; padding: 10px 8px; text-align: center; background: #FAFAFA; }
+    .mini-card img { width: 64px; height: 64px; object-fit: contain; }
+    .mini-name { font-size: 12px; font-weight: 700; margin-top: 5px; }
+    .mini-type { display: inline-block; padding: 2px 8px; border-radius: 8px; font-size: 9px; font-weight: 800; color: #fff; margin-top: 4px; }
+    .mini-rarity { font-size: 11px; font-weight: 700; margin-top: 4px; }
+    .arrow { font-size: 26px; color: #CCC; flex-shrink: 0; padding-top: 20px; }
+    .accept-btn { width: 100%; padding: 12px; background: #E3350D; color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer; letter-spacing: 0.3px; transition: background 0.15s; }
+    .accept-btn:hover { background: #c52b0b; }
+
+    /* Empty state */
+    .empty { text-align: center; padding: 70px 20px; grid-column: 1 / -1; }
+    .empty-icon { font-size: 52px; margin-bottom: 14px; }
+    .empty-text { font-size: 18px; font-weight: 700; color: #444; margin-bottom: 6px; }
+    .empty-hint { font-size: 13px; color: #999; }
+
+    /* Toast */
+    .toast { position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%) translateY(8px); background: #1a1a1a; color: #fff; padding: 12px 24px; border-radius: 24px; font-weight: 600; font-size: 14px; opacity: 0; transition: opacity 0.25s, transform 0.25s; pointer-events: none; z-index: 999; white-space: nowrap; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 480px) {
+      .screen { padding: 16px; }
+      .cards-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .mini-card img { width: 52px; height: 52px; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <div>
+    <div class="logo">Poké<span>Trade</span></div>
+    <div class="logo-sub">Pokemon Card Trading Demo</div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <div class="tab active" data-tab="collection">🎴 My Cards</div>
+  <div class="tab" data-tab="marketplace">🔄 Marketplace</div>
+</nav>
+
+<div id="collection" class="screen active">
+  <div class="section-header">
+    <span class="section-title">My Collection</span>
+    <span class="badge" id="collection-count">0 cards</span>
+  </div>
+  <div class="cards-grid" id="cards-grid"></div>
+</div>
+
+<div id="marketplace" class="screen">
+  <div class="section-header">
+    <span class="section-title">Marketplace</span>
+    <span class="badge" id="trade-count">0 offers</span>
+  </div>
+  <div class="trades-list" id="trades-list"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const TYPE_COLORS = {
+    Fire: '#FF6B35', Water: '#4A90D9', Grass: '#56AB2F',
+    Electric: '#F0C030', Psychic: '#E8558A', Normal: '#A8A77A',
+    Ghost: '#735797', Fighting: '#C22E28', Dragon: '#6F35FC',
+  };
+  const RARITY_COLORS = {
+    Common: '#9E9E9E', Rare: '#2196F3', 'Ultra Rare': '#9C27B0', Legendary: '#FF9800',
+  };
+  const RARITY_STARS = {
+    Common: '★', Rare: '★★', 'Ultra Rare': '★★★', Legendary: '★★★★',
+  };
+  const sprite = id =>
+    `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+
+  let collection = [
+    { id: 25,  name: 'Pikachu',   type: 'Electric', rarity: 'Rare',       hp: 60  },
+    { id: 6,   name: 'Charizard', type: 'Fire',      rarity: 'Ultra Rare', hp: 150 },
+    { id: 7,   name: 'Squirtle',  type: 'Water',     rarity: 'Common',     hp: 44  },
+    { id: 94,  name: 'Gengar',    type: 'Ghost',     rarity: 'Rare',       hp: 60  },
+    { id: 133, name: 'Eevee',     type: 'Normal',    rarity: 'Common',     hp: 55  },
+    { id: 143, name: 'Snorlax',   type: 'Normal',    rarity: 'Rare',       hp: 160 },
+  ];
+
+  let trades = [
+    { id: '1', trader: 'AshKetchum',
+      offering: { id: 150, name: 'Mewtwo',    type: 'Psychic',  rarity: 'Legendary',  hp: 230 },
+      wanting:  { id: 6,   name: 'Charizard', type: 'Fire',     rarity: 'Ultra Rare', hp: 150 },
+    },
+    { id: '2', trader: 'MistyWater',
+      offering: { id: 134, name: 'Vaporeon',  type: 'Water',    rarity: 'Rare',       hp: 130 },
+      wanting:  { id: 25,  name: 'Pikachu',   type: 'Electric', rarity: 'Rare',       hp: 60  },
+    },
+    { id: '3', trader: 'BrockRock',
+      offering: { id: 1,   name: 'Bulbasaur', type: 'Grass',    rarity: 'Common',     hp: 45  },
+      wanting:  { id: 133, name: 'Eevee',     type: 'Normal',   rarity: 'Common',     hp: 55  },
+    },
+    { id: '4', trader: 'GaryOak',
+      offering: { id: 282, name: 'Gardevoir', type: 'Psychic',  rarity: 'Rare',       hp: 100 },
+      wanting:  { id: 94,  name: 'Gengar',    type: 'Ghost',    rarity: 'Rare',       hp: 60  },
+    },
+  ];
+
+  // Tab switching
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById(tab.dataset.tab).classList.add('active');
+    });
+  });
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  function renderCollection() {
+    const grid = document.getElementById('cards-grid');
+    document.getElementById('collection-count').textContent = collection.length + ' cards';
+
+    if (collection.length === 0) {
+      grid.innerHTML = `
+        <div class="empty">
+          <div class="empty-icon">📭</div>
+          <div class="empty-text">No cards in your collection</div>
+          <div class="empty-hint">Accept trades on the Marketplace to receive cards</div>
+        </div>`;
+      return;
+    }
+
+    grid.innerHTML = collection.map(card => {
+      const tc = TYPE_COLORS[card.type];
+      const rc = RARITY_COLORS[card.rarity];
+      return `
+        <div class="poke-card" onclick="handleCardClick(${card.id})">
+          <div class="card-top" style="background:${tc}22">
+            <span class="card-hp">HP ${card.hp}</span>
+            <span class="type-badge" style="background:${tc}">${card.type}</span>
+          </div>
+          <div class="card-image">
+            <img src="${sprite(card.id)}" alt="${card.name}" loading="lazy" />
+          </div>
+          <div class="card-bottom">
+            <div class="card-name">${card.name}</div>
+            <div class="card-rarity" style="color:${rc}">${RARITY_STARS[card.rarity]} ${card.rarity}</div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function handleCardClick(id) {
+    const card = collection.find(c => c.id === id);
+    if (!card) return;
+    if (confirm(`List ${card.name} for trade on the Marketplace?`)) {
+      collection = collection.filter(c => c.id !== id);
+      renderCollection();
+      showToast(`${card.name} listed on the Marketplace!`);
+    }
+  }
+
+  function renderMarketplace() {
+    const list = document.getElementById('trades-list');
+    document.getElementById('trade-count').textContent = trades.length + ' offers';
+
+    if (trades.length === 0) {
+      list.innerHTML = `
+        <div class="empty">
+          <div class="empty-icon">🎴</div>
+          <div class="empty-text">No offers right now</div>
+        </div>`;
+      return;
+    }
+
+    list.innerHTML = trades.map(trade => {
+      const o = trade.offering, w = trade.wanting;
+      const oc = TYPE_COLORS[o.type], wc = TYPE_COLORS[w.type];
+      return `
+        <div class="trade-card">
+          <div class="trader-row">
+            <div class="avatar">${trade.trader[0]}</div>
+            <span class="trader-name">${trade.trader}</span>
+            <span class="trader-sub">wants to trade</span>
+          </div>
+          <div class="trade-row">
+            <div class="card-slot">
+              <div class="slot-label">Offering</div>
+              <div class="mini-card" style="border-color:${oc}">
+                <img src="${sprite(o.id)}" alt="${o.name}" loading="lazy" />
+                <div class="mini-name">${o.name}</div>
+                <div class="mini-type" style="background:${oc}">${o.type}</div>
+                <div class="mini-rarity" style="color:${RARITY_COLORS[o.rarity]}">${RARITY_STARS[o.rarity]}</div>
+              </div>
+            </div>
+            <div class="arrow">⇄</div>
+            <div class="card-slot">
+              <div class="slot-label">Wants</div>
+              <div class="mini-card" style="border-color:${wc}">
+                <img src="${sprite(w.id)}" alt="${w.name}" loading="lazy" />
+                <div class="mini-name">${w.name}</div>
+                <div class="mini-type" style="background:${wc}">${w.type}</div>
+                <div class="mini-rarity" style="color:${RARITY_COLORS[w.rarity]}">${RARITY_STARS[w.rarity]}</div>
+              </div>
+            </div>
+          </div>
+          <button class="accept-btn" onclick="acceptTrade('${trade.id}')">Accept Trade</button>
+        </div>`;
+    }).join('');
+  }
+
+  function acceptTrade(id) {
+    const trade = trades.find(t => t.id === id);
+    if (!trade) return;
+    if (confirm(`Trade your ${trade.wanting.name} for ${trade.trader}'s ${trade.offering.name}?`)) {
+      trades = trades.filter(t => t.id !== id);
+      collection.push(trade.offering);
+      renderMarketplace();
+      renderCollection();
+      showToast(`You received ${trade.offering.name} from ${trade.trader}! 🎉`);
+    }
+  }
+
+  renderCollection();
+  renderMarketplace();
+</script>
+</body>
+</html>
